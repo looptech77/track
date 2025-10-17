@@ -27,6 +27,7 @@ class User extends Authenticatable
         'role',
         'is_active',
         'store_id',
+        'notification_preferences',
     ];
 
     /**
@@ -50,6 +51,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'notification_preferences' => 'array',
         ];
     }
 
@@ -61,6 +63,16 @@ class User extends Authenticatable
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);
+    }
+
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class);
+    }
+
+    public function preferredCurrency()
+    {
+        return $this->belongsTo(Currency::class, 'preferred_currency_id');
     }
 
     public function isAdmin(): bool

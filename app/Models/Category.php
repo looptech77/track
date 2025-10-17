@@ -32,4 +32,9 @@ class Category extends Model
     {
         return $this->belongsTo(Store::class);
     }
+
+    public function taxes()
+    {
+        return $this->belongsToMany(Tax::class, 'category_taxes');
+    }
 }

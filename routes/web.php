@@ -1,17 +1,24 @@
 <?php
 
+use App\Http\Controllers\BarcodeController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\CurrencyController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExportImportController;
+use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\LocationController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\POSController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StockAdjustmentController;
 use App\Http\Controllers\StockTransferController;
 use App\Http\Controllers\StoreController;
+use App\Http\Controllers\TaxController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -61,6 +68,7 @@ Route::middleware(['auth', 'role:admin,manager,cashier'])->group(function () {
     
     // Reports Routes (Admin and Manager only)
     Route::middleware('role:admin,manager')->prefix('report')->name('report.')->group(function () {
+        Route::get('/analytics', [ReportController::class, 'analytics'])->name('analytics');
         Route::get('/sales', [ReportController::class, 'sales'])->name('sales');
         Route::get('/stockins', [ReportController::class, 'stockins'])->name('stockins');
         Route::get('/stock/alerts', [ReportController::class, 'stockAlerts'])->name('stock.alerts');
@@ -91,6 +99,94 @@ Route::middleware(['auth', 'role:admin,manager,cashier'])->group(function () {
         Route::resource('users', UserController::class);
         Route::post('users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
     });
+
+    // Barcode Management
+    Route::prefix('barcodes')->name('barcodes.')->group(function () {
+        Route::get('/scanner', [BarcodeController::class, 'scanner'])->name('scanner');
+        Route::post('/generate/{product}', [BarcodeController::class, 'generate'])->name('generate');
+        Route::get('/print/{product}', [BarcodeController::class, 'printLabel'])->name('print');
+        Route::post('/bulk-print', [BarcodeController::class, 'bulkPrint'])->name('bulk-print');
+        Route::post('/validate', [BarcodeController::class, 'validateBarcode'])->name('validate');
+    });
+
+    // API Routes for Barcode
+    Route::prefix('api/barcode')->group(function () {
+        Route::post('/search', [BarcodeController::class, 'search'])->name('api.barcode.search');
+    });
+
+    // Notifications
+    Route::prefix('notifications')->name('notifications.')->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::get('/unread', [NotificationController::class, 'getUnread'])->name('unread');
+        Route::get('/settings', [NotificationController::class, 'settings'])->name('settings');
+        Route::put('/settings', [NotificationController::class, 'updateSettings'])->name('update-settings');
+        Route::post('/mark-all-read', [NotificationController::class, 'markAllAsRead'])->name('mark-all-read');
+        Route::post('/bulk-action', [NotificationController::class, 'bulkAction'])->name('bulk-action');
+        Route::get('/{notification}', [NotificationController::class, 'show'])->name('show');
+        Route::patch('/{notification}/read', [NotificationController::class, 'markAsRead'])->name('mark-read');
+        Route::delete('/{notification}', [NotificationController::class, 'destroy'])->name('destroy');
+    });
+
+    // Export/Import Routes
+    Route::prefix('export-import')->name('export-import.')->group(function () {
+        Route::get('/', [ExportImportController::class, 'index'])->name('index');
+        
+        // Export routes
+        Route::get('/export/products', [ExportImportController::class, 'exportProducts'])->name('export.products');
+        Route::get('/export/sales', [ExportImportController::class, 'exportSales'])->name('export.sales');
+        Route::get('/export/customers', [ExportImportController::class, 'exportCustomers'])->name('export.customers');
+        
+        // Import routes
+        Route::post('/import/products', [ExportImportController::class, 'importProducts'])->name('import.products');
+    });
+
+    // Currency Management Routes (Admin only)
+    Route::middleware(['role:admin'])->prefix('currencies')->name('currencies.')->group(function () {
+        Route::get('/', [CurrencyController::class, 'index'])->name('index');
+        Route::get('/create', [CurrencyController::class, 'create'])->name('create');
+        Route::post('/', [CurrencyController::class, 'store'])->name('store');
+        Route::get('/{currency}', [CurrencyController::class, 'show'])->name('show');
+        Route::get('/{currency}/edit', [CurrencyController::class, 'edit'])->name('edit');
+        Route::put('/{currency}', [CurrencyController::class, 'update'])->name('update');
+        Route::delete('/{currency}', [CurrencyController::class, 'destroy'])->name('destroy');
+        Route::post('/update-rates', [CurrencyController::class, 'updateRates'])->name('update-rates');
+        Route::post('/{currency}/set-base', [CurrencyController::class, 'setBase'])->name('set-base');
+        Route::post('/{currency}/toggle', [CurrencyController::class, 'toggle'])->name('toggle');
+    });
+
+    // Currency Tools (Available to all authenticated users)
+    Route::prefix('currency-tools')->name('currency.')->group(function () {
+        Route::get('/calculator', [CurrencyController::class, 'calculator'])->name('calculator');
+        Route::get('/rates', [CurrencyController::class, 'rates'])->name('rates');
+        Route::post('/convert', [CurrencyController::class, 'convert'])->name('convert');
+    });
+
+    // Tax Management Routes (Admin and Manager only)
+    Route::middleware(['role:admin,manager'])->prefix('taxes')->name('taxes.')->group(function () {
+        Route::get('/', [TaxController::class, 'index'])->name('index');
+        Route::get('/create', [TaxController::class, 'create'])->name('create');
+        Route::post('/', [TaxController::class, 'store'])->name('store');
+        Route::get('/{tax}', [TaxController::class, 'show'])->name('show');
+        Route::get('/{tax}/edit', [TaxController::class, 'edit'])->name('edit');
+        Route::put('/{tax}', [TaxController::class, 'update'])->name('update');
+        Route::delete('/{tax}', [TaxController::class, 'destroy'])->name('destroy');
+        Route::post('/{tax}/toggle', [TaxController::class, 'toggle'])->name('toggle');
+        Route::post('/bulk-action', [TaxController::class, 'bulkAction'])->name('bulk-action');
+        
+        // Tax assignments
+        Route::post('/{tax}/assign-product', [TaxController::class, 'assignToProduct'])->name('assign-product');
+        Route::post('/{tax}/assign-category', [TaxController::class, 'assignToCategory'])->name('assign-category');
+        Route::delete('/{tax}/remove-product/{product}', [TaxController::class, 'removeFromProduct'])->name('remove-product');
+        Route::delete('/{tax}/remove-category/{category}', [TaxController::class, 'removeFromCategory'])->name('remove-category');
+    });
+
+    // Tax Tools (Available to all authenticated users)
+    Route::prefix('tax-tools')->name('tax.')->group(function () {
+        Route::get('/calculator', [TaxController::class, 'calculator'])->name('calculator');
+        Route::post('/calculate', [TaxController::class, 'calculate'])->name('calculate');
+        Route::get('/report', [TaxController::class, 'report'])->name('report');
+        Route::get('/settings', [TaxController::class, 'settings'])->name('settings');
+    });
     
     // Profile Routes
     Route::get('/profile', [UserController::class, 'profile'])->name('profile.edit');
@@ -102,6 +198,26 @@ Route::middleware(['auth', 'role:admin,manager,cashier'])->group(function () {
         Route::resource('locations', LocationController::class);
         Route::post('locations/{location}/toggle-status', [LocationController::class, 'toggleStatus'])->name('locations.toggle-status');
         
+        // Purchase Orders
+        Route::resource('purchase-orders', PurchaseOrderController::class);
+        Route::patch('purchase-orders/{purchaseOrder}/approve', [PurchaseOrderController::class, 'approve'])->name('purchase-orders.approve');
+        Route::patch('purchase-orders/{purchaseOrder}/order', [PurchaseOrderController::class, 'order'])->name('purchase-orders.order');
+        Route::patch('purchase-orders/{purchaseOrder}/receive', [PurchaseOrderController::class, 'receive'])->name('purchase-orders.receive');
+        Route::patch('purchase-orders/{purchaseOrder}/cancel', [PurchaseOrderController::class, 'cancel'])->name('purchase-orders.cancel');
+        
+        // Multi-location Inventory Management
+        Route::prefix('inventory')->name('inventory.')->group(function () {
+            Route::get('/', [InventoryController::class, 'index'])->name('index');
+            Route::get('/product/{product}', [InventoryController::class, 'show'])->name('show');
+            Route::post('/adjust/{product}/{location}', [InventoryController::class, 'adjust'])->name('adjust');
+            Route::post('/transfer', [InventoryController::class, 'transfer'])->name('transfer');
+            Route::get('/movements', [InventoryController::class, 'movements'])->name('movements');
+            Route::get('/low-stock', [InventoryController::class, 'lowStock'])->name('low-stock');
+            Route::get('/overstock', [InventoryController::class, 'overstock'])->name('overstock');
+            Route::get('/valuation', [InventoryController::class, 'valuation'])->name('valuation');
+            Route::put('/stock-levels/{product}/{location}', [InventoryController::class, 'updateStockLevels'])->name('update-stock-levels');
+        });
+
         // Stock Transfers
         Route::prefix('stock')->name('stock.')->group(function () {
             Route::resource('transfers', StockTransferController::class);

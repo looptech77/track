@@ -49,6 +49,11 @@ class Sale extends Model
         return $this->hasMany(SaleItem::class);
     }
 
+    public function currency()
+    {
+        return $this->belongsTo(Currency::class);
+    }
+
     protected static function boot()
     {
         parent::boot();
