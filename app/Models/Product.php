@@ -26,15 +26,34 @@ class Product extends Model
         'auto_generate_barcode',
         'image',
         'is_active',
-        'track_stock'
+        'track_stock',
+        'reorder_point',
+        'reorder_quantity',
+        'auto_reorder',
+        'lead_time_days',
+        'safety_stock',
+        'average_daily_sales',
+        'last_reorder_check',
+        'demand_forecast',
+        'primary_supplier_id',
+        'supplier_cost',
+        'supplier_sku',
+        'minimum_order_quantity'
     ];
 
     protected $casts = [
         'price' => 'decimal:2',
         'cost' => 'decimal:2',
+        'supplier_cost' => 'decimal:2',
+        'lead_time_days' => 'decimal:2',
+        'safety_stock' => 'decimal:2',
+        'average_daily_sales' => 'decimal:4',
         'is_active' => 'boolean',
         'track_stock' => 'boolean',
-        'auto_generate_barcode' => 'boolean'
+        'auto_generate_barcode' => 'boolean',
+        'auto_reorder' => 'boolean',
+        'last_reorder_check' => 'datetime',
+        'demand_forecast' => 'array'
     ];
 
     public function category(): BelongsTo
@@ -45,6 +64,11 @@ class Product extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
+    }
+
+    public function primarySupplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class, 'primary_supplier_id');
     }
 
     public function store(): BelongsTo
@@ -90,6 +114,111 @@ class Product extends Model
     public function isLowStock(): bool
     {
         return $this->track_stock && $this->stock_quantity <= $this->min_stock_level;
+    }
+
+    public function needsReorder(): bool
+    {
+        return $this->track_stock && $this->auto_reorder && $this->stock_quantity <= $this->reorder_point;
+    }
+
+    public function calculateOptimalReorderPoint(): int
+    {
+        // Reorder Point = (Average Daily Sales × Lead Time) + Safety Stock
+        $leadTimeDemand = $this->average_daily_sales * $this->lead_time_days;
+        return (int) ceil($leadTimeDemand + $this->safety_stock);
+    }
+
+    public function calculateOptimalReorderQuantity(): int
+    {
+        // Economic Order Quantity (EOQ) simplified
+        // For now, use a simple calculation based on average sales and lead time
+        $monthlyDemand = $this->average_daily_sales * 30;
+        $optimalQuantity = max($monthlyDemand, $this->minimum_order_quantity);
+        
+        return (int) ceil($optimalQuantity);
+    }
+
+    public function updateAverageDailySales(): void
+    {
+        // Calculate average daily sales over the last 30 days
+        $thirtyDaysAgo = now()->subDays(30);
+        
+        $totalSold = $this->saleItems()
+            ->whereHas('sale', function ($query) use ($thirtyDaysAgo) {
+                $query->where('created_at', '>=', $thirtyDaysAgo);
+            })
+            ->sum('quantity');
+        
+        $this->average_daily_sales = $totalSold / 30;
+        $this->save();
+    }
+
+    public function generateDemandForecast(): array
+    {
+        // Simple demand forecasting based on historical sales
+        $forecast = [];
+        $periods = [7, 14, 30, 60, 90]; // Days to forecast
+        
+        foreach ($periods as $days) {
+            $historicalData = $this->saleItems()
+                ->whereHas('sale', function ($query) use ($days) {
+                    $query->where('created_at', '>=', now()->subDays($days));
+                })
+                ->sum('quantity');
+            
+            $dailyAverage = $historicalData / $days;
+            $forecast["{$days}_days"] = [
+                'historical_sales' => $historicalData,
+                'daily_average' => round($dailyAverage, 2),
+                'projected_demand' => round($dailyAverage * $days, 0)
+            ];
+        }
+        
+        $this->demand_forecast = $forecast;
+        $this->save();
+        
+        return $forecast;
+    }
+
+    public function getReorderRecommendation(): array
+    {
+        if (!$this->needsReorder()) {
+            return [
+                'needs_reorder' => false,
+                'current_stock' => $this->stock_quantity,
+                'reorder_point' => $this->reorder_point
+            ];
+        }
+
+        $optimalReorderPoint = $this->calculateOptimalReorderPoint();
+        $optimalReorderQuantity = $this->calculateOptimalReorderQuantity();
+        
+        return [
+            'needs_reorder' => true,
+            'current_stock' => $this->stock_quantity,
+            'reorder_point' => $this->reorder_point,
+            'optimal_reorder_point' => $optimalReorderPoint,
+            'recommended_quantity' => $optimalReorderQuantity,
+            'supplier' => $this->primarySupplier,
+            'estimated_cost' => $this->supplier_cost * $optimalReorderQuantity,
+            'lead_time_days' => $this->lead_time_days,
+            'urgency' => $this->getReorderUrgency()
+        ];
+    }
+
+    public function getReorderUrgency(): string
+    {
+        $stockRatio = $this->stock_quantity / max($this->reorder_point, 1);
+        
+        if ($stockRatio <= 0.25) {
+            return 'critical';
+        } elseif ($stockRatio <= 0.5) {
+            return 'high';
+        } elseif ($stockRatio <= 0.75) {
+            return 'medium';
+        } else {
+            return 'low';
+        }
     }
 
     // Query scopes

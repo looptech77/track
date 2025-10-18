@@ -21,4 +21,11 @@ Route::middleware(['web', 'auth'])->group(function () {
             'current_store' => $currentStore
         ]);
     });
+    
+    // Inventory Automation API routes
+    Route::get('/inventory/analytics', [\App\Http\Controllers\InventoryAutomationController::class, 'getInventoryAnalytics']);
+    Route::get('/products/{product}', function ($id) {
+        $product = \App\Models\Product::findOrFail($id);
+        return response()->json($product);
+    });
 });

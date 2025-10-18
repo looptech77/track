@@ -1,0 +1,106 @@
+/* Real-time Dashboard Styles */
+
+/* Live Sales Feed */
+.live-sales-feed {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.live-sale-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--bs-border-color);
+    animation: slideInRight 0.3s ease-out;
+}
+
+.live-sale-item:last-child {
+    border-bottom: none;
+}
+
+.sale-indicator {
+    margin-right: 12px;
+    font-size: 0.8em;
+}
+
+.sale-details {
+    flex: 1;
+}
+
+.sale-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.sale-customer {
+    font-weight: 600;
+    color: var(--bs-body-color);
+}
+
+.sale-amount {
+    font-weight: 700;
+    color: var(--bs-success);
+}
+
+.sale-meta {
+    display: flex;
+    gap: 12px;
+    font-size: 0.85em;
+    color: var(--bs-secondary);
+}
+
+/* Real-time Status */
+.real-time-status .badge {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.7; }
+    100% { opacity: 1; }
+}
+
+/* Slide in animation for new sales */
+@keyframes slideInRight {
+    from {
+        opacity: 0;
+        transform: translateX(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* Toast notifications positioning */
+#realtimeNotifications {
+    max-width: 350px;
+}
+
+#realtimeNotifications .toast {
+    margin-bottom: 0.5rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .dashboard-controls {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+    
+    .live-sales-feed {
+        max-height: 300px;
+    }
+    
+    .sale-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .sale-amount {
+        margin-top: 4px;
+    }
+}

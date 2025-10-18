@@ -69,4 +69,46 @@ class Sale extends Model
     {
         return $this->belongsTo(Store::class);
     }
+
+    public function paymentTransactions()
+    {
+        return $this->hasMany(PaymentTransaction::class);
+    }
+
+    // Payment-related methods
+    public function getTotalPaid()
+    {
+        return $this->paymentTransactions()->completed()->sum('amount');
+    }
+
+    public function getRemainingBalance()
+    {
+        return $this->total - $this->getTotalPaid();
+    }
+
+    public function isFullyPaid()
+    {
+        return $this->getRemainingBalance() <= 0;
+    }
+
+    public function hasMultiplePayments()
+    {
+        return $this->paymentTransactions()->completed()->count() > 1;
+    }
+
+    public function getPaymentSummary()
+    {
+        return $this->paymentTransactions()
+            ->with('paymentMethod')
+            ->completed()
+            ->get()
+            ->groupBy('payment_method_id')
+            ->map(function ($transactions) {
+                return [
+                    'method' => $transactions->first()->paymentMethod,
+                    'total_amount' => $transactions->sum('amount'),
+                    'transaction_count' => $transactions->count()
+                ];
+            });
+    }
 }

@@ -20,11 +20,17 @@ use App\Http\Controllers\StockTransferController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\TaxController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\LoyaltyController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return redirect()->route('login');
 });
+
+Route::get('/offline', function () {
+    return view('offline');
+})->name('offline');
 
 Auth::routes(['register' => false]); // Disable registration
 
@@ -41,6 +47,7 @@ Route::middleware(['auth', 'role:admin,manager,cashier'])->group(function () {
         Route::post('/apply-discount', [POSController::class, 'applyDiscount'])->name('apply-discount');
         Route::post('/process-sale', [POSController::class, 'processSale'])->name('process-sale');
         Route::get('/receipt/{sale}', [POSController::class, 'receipt'])->name('receipt');
+        Route::post('/send-email-receipt/{sale}', [POSController::class, 'sendEmailReceipt'])->name('send-email-receipt');
         
         // Hold functionality
         Route::post('/hold-sale', [POSController::class, 'holdSale'])->name('hold-sale');
@@ -112,6 +119,12 @@ Route::middleware(['auth', 'role:admin,manager,cashier'])->group(function () {
     // API Routes for Barcode
     Route::prefix('api/barcode')->group(function () {
         Route::post('/search', [BarcodeController::class, 'search'])->name('api.barcode.search');
+    });
+
+    // API Routes for Real-time Dashboard
+    Route::prefix('api/dashboard')->name('api.dashboard.')->group(function () {
+        Route::get('/realtime', [DashboardController::class, 'getRealTimeData'])->name('realtime');
+        Route::get('/live-sales', [DashboardController::class, 'getLiveSales'])->name('live-sales');
     });
 
     // Notifications
@@ -216,6 +229,15 @@ Route::middleware(['auth', 'role:admin,manager,cashier'])->group(function () {
             Route::get('/overstock', [InventoryController::class, 'overstock'])->name('overstock');
             Route::get('/valuation', [InventoryController::class, 'valuation'])->name('valuation');
             Route::put('/stock-levels/{product}/{location}', [InventoryController::class, 'updateStockLevels'])->name('update-stock-levels');
+            
+            // Inventory Automation
+            Route::prefix('automation')->name('automation.')->group(function () {
+                Route::get('/', [\App\Http\Controllers\InventoryAutomationController::class, 'index'])->name('index');
+                Route::post('/generate-orders', [\App\Http\Controllers\InventoryAutomationController::class, 'generateAutomatedOrders'])->name('generate-orders');
+                Route::post('/optimize-reorder-points', [\App\Http\Controllers\InventoryAutomationController::class, 'optimizeReorderPoints'])->name('optimize-reorder-points');
+                Route::post('/update-reorder-settings', [\App\Http\Controllers\InventoryAutomationController::class, 'updateReorderSettings'])->name('update-reorder-settings');
+                Route::get('/demand-forecast/{product}', [\App\Http\Controllers\InventoryAutomationController::class, 'getDemandForecast'])->name('demand-forecast');
+            });
         });
 
         // Stock Transfers
@@ -227,6 +249,30 @@ Route::middleware(['auth', 'role:admin,manager,cashier'])->group(function () {
             // Stock Adjustments
             Route::resource('adjustments', StockAdjustmentController::class);
         });
+    });
+    
+    // Loyalty Program Routes
+    Route::prefix('loyalty')->name('loyalty.')->group(function () {
+        Route::get('/', [LoyaltyController::class, 'index'])->name('index');
+        Route::get('/tiers', [LoyaltyController::class, 'tiers'])->name('tiers');
+        Route::get('/customer/{customer}', [LoyaltyController::class, 'customer'])->name('customer');
+        Route::post('/search-by-card', [LoyaltyController::class, 'searchByCard'])->name('search-by-card');
+        Route::post('/add-points', [LoyaltyController::class, 'addPoints'])->name('add-points');
+        Route::get('/stats', [LoyaltyController::class, 'getStats'])->name('stats');
+    });
+
+    // Payment Routes
+    Route::prefix('payments')->name('payments.')->group(function () {
+        Route::get('/', [PaymentController::class, 'index'])->name('index');
+        Route::get('/sale/{sale}', [PaymentController::class, 'getSalePayments'])->name('sale-payments');
+        Route::post('/refund/{transaction}', [PaymentController::class, 'refundPayment'])->name('refund');
+    });
+
+    // API Routes for Payments
+    Route::prefix('api/payments')->name('api.payments.')->group(function () {
+        Route::get('/methods', [PaymentController::class, 'getPaymentMethods'])->name('methods');
+        Route::post('/process', [PaymentController::class, 'processPayment'])->name('process');
+        Route::get('/sale/{sale}', [PaymentController::class, 'getSalePayments'])->name('sale-payments');
     });
     
     // Test API route for stores

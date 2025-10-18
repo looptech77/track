@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\ReceiptMail;
 use App\Models\Customer;
 use App\Models\HeldSale;
 use App\Models\Product;
@@ -10,6 +11,7 @@ use App\Models\SaleItem;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 class POSController extends Controller
 {
@@ -131,7 +133,8 @@ class POSController extends Controller
             'paid_amount' => 'required|numeric|min:0',
             'discount_amount' => 'nullable|numeric|min:0',
             'tax_amount' => 'nullable|numeric|min:0',
-            'notes' => 'nullable|string'
+            'notes' => 'nullable|string',
+            'send_email_receipt' => 'nullable|boolean'
         ]);
 
         $cart = session()->get('cart', []);
@@ -205,13 +208,27 @@ class POSController extends Controller
 
             DB::commit();
             
+            // Send email receipt if customer has email and email receipts are enabled
+            if ($request->customer_id) {
+                $customer = Customer::find($request->customer_id);
+                if ($customer && $customer->email && $request->send_email_receipt) {
+                    try {
+                        Mail::to($customer->email)->send(new ReceiptMail($sale));
+                    } catch (\Exception $e) {
+                        // Log email error but don't fail the sale
+                        \Log::error('Failed to send receipt email: ' . $e->getMessage());
+                    }
+                }
+            }
+            
             // Clear cart
             session()->forget('cart');
 
             return response()->json([
                 'success' => true,
                 'sale_id' => $sale->id,
-                'message' => 'Sale completed successfully'
+                'message' => 'Sale completed successfully',
+                'email_sent' => $request->customer_id && $request->send_email_receipt && Customer::find($request->customer_id)?->email
             ]);
 
         } catch (\Exception $e) {
@@ -425,5 +442,30 @@ class POSController extends Controller
         }
 
         return true;
+    }
+
+    /**
+     * Send email receipt for an existing sale
+     */
+    public function sendEmailReceipt(Request $request, Sale $sale)
+    {
+        $request->validate([
+            'email' => 'required|email'
+        ]);
+
+        try {
+            $sale->load(['customer', 'user', 'saleItems.product']);
+            Mail::to($request->email)->send(new ReceiptMail($sale));
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Receipt sent successfully to ' . $request->email
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to send receipt: ' . $e->getMessage()
+            ], 500);
+        }
     }
 }

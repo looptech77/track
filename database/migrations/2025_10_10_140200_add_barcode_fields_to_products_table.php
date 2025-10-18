@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('products', function (Blueprint $table) {
-            $table->string('barcode')->nullable()->unique()->after('sku');
+            // Only add new columns since barcode already exists
             $table->enum('barcode_type', ['CODE128', 'EAN13', 'UPC', 'CODE39'])->default('CODE128')->after('barcode');
             $table->boolean('auto_generate_barcode')->default(true)->after('barcode_type');
         });
@@ -18,7 +18,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('products', function (Blueprint $table) {
-            $table->dropColumn(['barcode', 'barcode_type', 'auto_generate_barcode']);
+            $table->dropColumn(['barcode_type', 'auto_generate_barcode']);
         });
     }
 };

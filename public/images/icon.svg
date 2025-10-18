@@ -1,0 +1,74 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#007bff;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0056b3;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background circle -->
+  <circle cx="256" cy="256" r="240" fill="url(#gradient)" stroke="#ffffff" stroke-width="8"/>
+  
+  <!-- POS Terminal Screen -->
+  <rect x="180" y="120" width="152" height="100" rx="8" fill="#ffffff" stroke="#e0e0e0" stroke-width="2"/>
+  <rect x="190" y="130" width="132" height="80" rx="4" fill="#f8f9fa"/>
+  
+  <!-- Screen content lines -->
+  <rect x="200" y="140" width="80" height="4" rx="2" fill="#007bff"/>
+  <rect x="200" y="150" width="60" height="3" rx="1.5" fill="#6c757d"/>
+  <rect x="200" y="160" width="70" height="3" rx="1.5" fill="#6c757d"/>
+  <rect x="200" y="170" width="50" height="3" rx="1.5" fill="#6c757d"/>
+  
+  <!-- Total amount display -->
+  <rect x="200" y="185" width="112" height="15" rx="3" fill="#28a745"/>
+  <text x="256" y="196" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="10" font-weight="bold">$123.45</text>
+  
+  <!-- POS Base -->
+  <rect x="160" y="220" width="192" height="80" rx="12" fill="#ffffff" stroke="#e0e0e0" stroke-width="2"/>
+  <rect x="170" y="230" width="172" height="60" rx="8" fill="#f8f9fa"/>
+  
+  <!-- Keypad buttons -->
+  <g fill="#ffffff" stroke="#dee2e6" stroke-width="1">
+    <rect x="180" y="240" width="20" height="15" rx="2"/>
+    <rect x="205" y="240" width="20" height="15" rx="2"/>
+    <rect x="230" y="240" width="20" height="15" rx="2"/>
+    <rect x="255" y="240" width="20" height="15" rx="2"/>
+    
+    <rect x="180" y="260" width="20" height="15" rx="2"/>
+    <rect x="205" y="260" width="20" height="15" rx="2"/>
+    <rect x="230" y="260" width="20" height="15" rx="2"/>
+    <rect x="255" y="260" width="20" height="15" rx="2"/>
+  </g>
+  
+  <!-- Card slot -->
+  <rect x="290" y="245" width="40" height="8" rx="4" fill="#343a40"/>
+  <rect x="295" y="247" width="30" height="4" rx="2" fill="#6c757d"/>
+  
+  <!-- Receipt printer -->
+  <rect x="290" y="260" width="40" height="20" rx="4" fill="#ffffff" stroke="#dee2e6" stroke-width="1"/>
+  <rect x="295" y="265" width="30" height="2" rx="1" fill="#007bff"/>
+  <rect x="295" y="269" width="25" height="1" rx="0.5" fill="#6c757d"/>
+  <rect x="295" y="272" width="20" height="1" rx="0.5" fill="#6c757d"/>
+  <rect x="295" y="275" width="15" height="1" rx="0.5" fill="#6c757d"/>
+  
+  <!-- Cash drawer -->
+  <rect x="140" y="320" width="232" height="40" rx="8" fill="#ffffff" stroke="#e0e0e0" stroke-width="2"/>
+  <rect x="150" y="330" width="212" height="20" rx="4" fill="#f8f9fa"/>
+  
+  <!-- Drawer compartments -->
+  <g fill="#ffffff" stroke="#dee2e6" stroke-width="1">
+    <rect x="160" y="335" width="30" height="10" rx="2"/>
+    <rect x="195" y="335" width="30" height="10" rx="2"/>
+    <rect x="230" y="335" width="30" height="10" rx="2"/>
+    <rect x="265" y="335" width="30" height="10" rx="2"/>
+    <rect x="300" y="335" width="30" height="10" rx="2"/>
+    <rect x="335" y="335" width="20" height="10" rx="2"/>
+  </g>
+  
+  <!-- Handle -->
+  <rect x="360" y="332" width="8" height="16" rx="4" fill="#6c757d"/>
+  
+  <!-- Brand text -->
+  <text x="256" y="400" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="24" font-weight="bold">TrackPOS</text>
+  <text x="256" y="420" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="12">Point of Sale</text>
+</svg>

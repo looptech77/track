@@ -21,9 +21,12 @@
                         </div>
                         <div class="col-auto">
                             <div class="input-group">
-                                <input type="text" class="form-control" id="productSearch" placeholder="Search products...">
+                                <input type="text" class="form-control" id="productSearch" placeholder="Search products... (Ctrl+F)">
                                 <button class="btn btn-outline-secondary" type="button">
                                     <i class="bi bi-search"></i>
+                                </button>
+                                <button class="btn btn-outline-info" type="button" onclick="$('#shortcutsModal').length ? $('#shortcutsModal').modal('show') : initKeyboardShortcuts() && setTimeout(() => $('#shortcutsModal').modal('show'), 100)" title="Keyboard Shortcuts (F12)">
+                                    <i class="bi bi-keyboard"></i>
                                 </button>
                             </div>
                         </div>
@@ -112,25 +115,74 @@
                             <div class="col-auto"><strong>$<span id="total">0.00</span></strong></div>
                         </div>
 
-                        <!-- Payment -->
+                        <!-- Enhanced Payment Section -->
                         <div class="mb-3">
-                            <label for="payment_method" class="form-label">Payment Method</label>
-                            <select class="form-select" id="payment_method" name="payment_method">
-                                <option value="cash">Cash</option>
-                                <option value="card">Card</option>
-                                <option value="mobile">Mobile Payment</option>
-                                <option value="bank_transfer">Bank Transfer</option>
-                            </select>
-                        </div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label mb-0">Payment</label>
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="splitPaymentBtn">
+                                    <i class="bi bi-credit-card-2-front"></i> Split Payment
+                                </button>
+                            </div>
+                            
+                            <!-- Quick Payment Buttons -->
+                            <div class="row g-2 mb-3" id="quickPaymentButtons">
+                                <div class="col-6">
+                                    <button type="button" class="btn btn-success w-100 quick-pay-btn" data-method="cash">
+                                        <i class="bi bi-cash-coin"></i> Cash
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <button type="button" class="btn btn-primary w-100 quick-pay-btn" data-method="card">
+                                        <i class="bi bi-credit-card"></i> Card
+                                    </button>
+                                </div>
+                            </div>
 
-                        <div class="mb-3">
-                            <label for="paid_amount" class="form-label">Amount Paid</label>
-                            <input type="number" class="form-control" id="paid_amount" step="0.01" min="0">
-                        </div>
+                            <!-- Single Payment Form (Default) -->
+                            <div id="singlePaymentForm">
+                                <div class="mb-3">
+                                    <label for="payment_method" class="form-label">Payment Method</label>
+                                    <select class="form-select" id="payment_method" name="payment_method">
+                                        <option value="">Select Payment Method</option>
+                                    </select>
+                                </div>
 
-                        <div class="mb-3" id="changeSection" style="display: none;">
-                            <div class="alert alert-info">
-                                <strong>Change: $<span id="change">0.00</span></strong>
+                                <div class="mb-3">
+                                    <label for="paid_amount" class="form-label">Amount Paid</label>
+                                    <input type="number" class="form-control" id="paid_amount" step="0.01" min="0">
+                                </div>
+
+                                <div class="mb-3" id="referenceSection" style="display: none;">
+                                    <label for="reference_number" class="form-label">Reference Number</label>
+                                    <input type="text" class="form-control" id="reference_number" placeholder="Card number, transaction ID, etc.">
+                                </div>
+
+                                <div class="mb-3" id="changeSection" style="display: none;">
+                                    <div class="alert alert-info">
+                                        <strong>Change: $<span id="change">0.00</span></strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Split Payment Summary -->
+                            <div id="splitPaymentSummary" style="display: none;">
+                                <div class="card">
+                                    <div class="card-header py-2">
+                                        <h6 class="mb-0">Payment Breakdown</h6>
+                                    </div>
+                                    <div class="card-body p-2">
+                                        <div id="paymentBreakdown"></div>
+                                        <hr class="my-2">
+                                        <div class="d-flex justify-content-between">
+                                            <span>Total Paid:</span>
+                                            <strong>$<span id="totalPaid">0.00</span></strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between">
+                                            <span>Remaining:</span>
+                                            <strong class="text-danger">$<span id="remainingBalance">0.00</span></strong>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -459,7 +511,225 @@ $(document).ready(function() {
     $('#holdModal').on('show.bs.modal', function() {
         loadHeldSales();
     });
+
+    // Initialize keyboard shortcuts
+    initKeyboardShortcuts();
 });
+
+// Keyboard Shortcuts Implementation
+function initKeyboardShortcuts() {
+    let isShortcutEnabled = true;
+    
+    // Show keyboard shortcuts help
+    function showShortcutsHelp() {
+        const helpModal = `
+            <div class="modal fade" id="shortcutsModal" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="bi bi-keyboard me-2"></i>Keyboard Shortcuts
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="row">
+                                <div class="col-12">
+                                    <h6 class="text-primary">Cart Actions</h6>
+                                    <ul class="list-unstyled">
+                                        <li><kbd>F1</kbd> - Process Sale</li>
+                                        <li><kbd>F2</kbd> - Hold Sale</li>
+                                        <li><kbd>F3</kbd> - Resume Sale</li>
+                                        <li><kbd>F4</kbd> - Clear Cart</li>
+                                        <li><kbd>F5</kbd> - Print Receipt</li>
+                                    </ul>
+                                    
+                                    <h6 class="text-primary mt-3">Navigation</h6>
+                                    <ul class="list-unstyled">
+                                        <li><kbd>Ctrl + F</kbd> - Focus Search</li>
+                                        <li><kbd>Ctrl + C</kbd> - Focus Customer</li>
+                                        <li><kbd>Ctrl + P</kbd> - Focus Payment Amount</li>
+                                        <li><kbd>Ctrl + D</kbd> - Focus Discount</li>
+                                        <li><kbd>Ctrl + T</kbd> - Focus Tax</li>
+                                    </ul>
+                                    
+                                    <h6 class="text-primary mt-3">Payment Methods</h6>
+                                    <ul class="list-unstyled">
+                                        <li><kbd>Alt + 1</kbd> - Cash</li>
+                                        <li><kbd>Alt + 2</kbd> - Card</li>
+                                        <li><kbd>Alt + 3</kbd> - Mobile Payment</li>
+                                        <li><kbd>Alt + 4</kbd> - Bank Transfer</li>
+                                    </ul>
+                                    
+                                    <h6 class="text-primary mt-3">Other</h6>
+                                    <ul class="list-unstyled">
+                                        <li><kbd>F12</kbd> - Toggle Shortcuts Help</li>
+                                        <li><kbd>Esc</kbd> - Clear Search/Focus</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Remove existing modal if any
+        $('#shortcutsModal').remove();
+        
+        // Add modal to body and show
+        $('body').append(helpModal);
+        $('#shortcutsModal').modal('show');
+    }
+
+    // Disable shortcuts when typing in input fields
+    $('input, textarea, select').on('focus', function() {
+        isShortcutEnabled = false;
+    }).on('blur', function() {
+        isShortcutEnabled = true;
+    });
+
+    // Main keyboard event handler
+    $(document).on('keydown', function(e) {
+        // Don't trigger shortcuts when typing in inputs (except for specific Ctrl combinations)
+        if (!isShortcutEnabled && !e.ctrlKey && !e.altKey) {
+            return;
+        }
+
+        // Function keys (F1-F12)
+        if (e.which >= 112 && e.which <= 123) {
+            e.preventDefault();
+            
+            switch(e.which) {
+                case 112: // F1 - Process Sale
+                    if (!$('#processSale').prop('disabled')) {
+                        $('#processSale').click();
+                        showShortcutFeedback('Processing Sale...');
+                    }
+                    break;
+                case 113: // F2 - Hold Sale
+                    if (!$('#holdSale').prop('disabled')) {
+                        $('#holdSale').click();
+                        showShortcutFeedback('Sale Held');
+                    }
+                    break;
+                case 114: // F3 - Resume Sale
+                    $('#resumeSale').click();
+                    showShortcutFeedback('Opening Held Sales...');
+                    break;
+                case 115: // F4 - Clear Cart
+                    $('#clearCart').click();
+                    break;
+                case 116: // F5 - Print Receipt
+                    if (!$('#printBill').prop('disabled')) {
+                        $('#printBill').click();
+                        showShortcutFeedback('Printing Receipt...');
+                    }
+                    break;
+                case 123: // F12 - Show shortcuts help
+                    showShortcutsHelp();
+                    break;
+            }
+        }
+
+        // Ctrl combinations
+        if (e.ctrlKey) {
+            switch(e.which) {
+                case 70: // Ctrl + F - Focus search
+                    e.preventDefault();
+                    $('#productSearch').focus().select();
+                    showShortcutFeedback('Search focused');
+                    break;
+                case 67: // Ctrl + C - Focus customer
+                    e.preventDefault();
+                    $('#customer_id').focus();
+                    showShortcutFeedback('Customer selection focused');
+                    break;
+                case 80: // Ctrl + P - Focus payment amount
+                    e.preventDefault();
+                    $('#paid_amount').focus().select();
+                    showShortcutFeedback('Payment amount focused');
+                    break;
+                case 68: // Ctrl + D - Focus discount
+                    e.preventDefault();
+                    $('#discount_amount').focus().select();
+                    showShortcutFeedback('Discount focused');
+                    break;
+                case 84: // Ctrl + T - Focus tax
+                    e.preventDefault();
+                    $('#tax_amount').focus().select();
+                    showShortcutFeedback('Tax focused');
+                    break;
+            }
+        }
+
+        // Alt combinations for payment methods
+        if (e.altKey) {
+            switch(e.which) {
+                case 49: // Alt + 1 - Cash
+                    e.preventDefault();
+                    $('#payment_method').val('cash');
+                    showShortcutFeedback('Payment method: Cash');
+                    break;
+                case 50: // Alt + 2 - Card
+                    e.preventDefault();
+                    $('#payment_method').val('card');
+                    showShortcutFeedback('Payment method: Card');
+                    break;
+                case 51: // Alt + 3 - Mobile Payment
+                    e.preventDefault();
+                    $('#payment_method').val('mobile');
+                    showShortcutFeedback('Payment method: Mobile');
+                    break;
+                case 52: // Alt + 4 - Bank Transfer
+                    e.preventDefault();
+                    $('#payment_method').val('bank_transfer');
+                    showShortcutFeedback('Payment method: Bank Transfer');
+                    break;
+            }
+        }
+
+        // Escape key
+        if (e.which === 27) { // Esc
+            $('#productSearch').val('').trigger('input');
+            $('.product-item').show();
+            $('input:focus, textarea:focus, select:focus').blur();
+            showShortcutFeedback('Search cleared');
+        }
+    });
+
+    // Show shortcut feedback
+    function showShortcutFeedback(message) {
+        // Remove existing feedback
+        $('.shortcut-feedback').remove();
+        
+        // Create feedback element
+        const feedback = $(`
+            <div class="shortcut-feedback position-fixed top-0 start-50 translate-middle-x mt-3" style="z-index: 9999;">
+                <div class="alert alert-info alert-dismissible fade show" role="alert">
+                    <i class="bi bi-keyboard me-2"></i>${message}
+                </div>
+            </div>
+        `);
+        
+        $('body').append(feedback);
+        
+        // Auto remove after 2 seconds
+        setTimeout(function() {
+            feedback.fadeOut(300, function() {
+                $(this).remove();
+            });
+        }, 2000);
+    }
+
+    // Show initial help hint
+    setTimeout(function() {
+        showShortcutFeedback('Press F12 for keyboard shortcuts help');
+    }, 2000);
+}
 
 function addToCart(productId, quantity) {
     $.ajax({
@@ -1091,5 +1361,456 @@ function printHeldSaleDocket(saleId) {
     printWindow.focus();
     printWindow.print();
 }
+</script>
+
+<!-- Split Payment Modal -->
+<div class="modal fade" id="splitPaymentModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Split Payment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <!-- Payment Methods Grid -->
+                        <div class="mb-4">
+                            <h6>Select Payment Method</h6>
+                            <div class="row g-2" id="paymentMethodsGrid">
+                                <!-- Payment methods will be loaded here -->
+                            </div>
+                        </div>
+
+                        <!-- Payment Form -->
+                        <div id="splitPaymentForm" style="display: none;">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="mb-0">Add Payment</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label class="form-label">Payment Method</label>
+                                                <div class="d-flex align-items-center">
+                                                    <span id="selectedMethodIcon" class="me-2"></span>
+                                                    <span id="selectedMethodName"></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="splitAmount" class="form-label">Amount</label>
+                                                <input type="number" class="form-control" id="splitAmount" step="0.01" min="0.01">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3" id="splitReferenceSection" style="display: none;">
+                                        <label for="splitReference" class="form-label">Reference Number</label>
+                                        <input type="text" class="form-control" id="splitReference" placeholder="Card number, transaction ID, etc.">
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="splitNotes" class="form-label">Notes (Optional)</label>
+                                        <input type="text" class="form-control" id="splitNotes" placeholder="Additional notes">
+                                    </div>
+                                    
+                                    <div class="d-flex gap-2">
+                                        <button type="button" class="btn btn-primary" id="addPaymentBtn">
+                                            <i class="bi bi-plus-circle"></i> Add Payment
+                                        </button>
+                                        <button type="button" class="btn btn-secondary" id="cancelPaymentBtn">Cancel</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <!-- Payment Summary -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">Payment Summary</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between">
+                                        <span>Total Amount:</span>
+                                        <strong>$<span id="modalTotal">0.00</span></strong>
+                                    </div>
+                                    <div class="d-flex justify-content-between">
+                                        <span>Total Paid:</span>
+                                        <strong class="text-success">$<span id="modalTotalPaid">0.00</span></strong>
+                                    </div>
+                                    <div class="d-flex justify-content-between">
+                                        <span>Remaining:</span>
+                                        <strong class="text-danger">$<span id="modalRemaining">0.00</span></strong>
+                                    </div>
+                                </div>
+                                
+                                <hr>
+                                
+                                <div id="modalPaymentList">
+                                    <p class="text-muted text-center">No payments added yet</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" id="completeSplitPayment" disabled>
+                    <i class="bi bi-check-circle"></i> Complete Payment
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Payment system variables
+let paymentMethods = [];
+let splitPayments = [];
+let selectedPaymentMethod = null;
+
+// Load payment methods on page load
+$(document).ready(function() {
+    loadPaymentMethods();
+    initializePaymentSystem();
+});
+
+function loadPaymentMethods() {
+    $.get('/api/payments/methods', function(response) {
+        if (response.success) {
+            paymentMethods = response.payment_methods;
+            populatePaymentMethodSelect();
+            populatePaymentMethodsGrid();
+        }
+    });
+}
+
+function populatePaymentMethodSelect() {
+    const select = $('#payment_method');
+    select.empty().append('<option value="">Select Payment Method</option>');
+    
+    paymentMethods.forEach(method => {
+        select.append(`<option value="${method.id}" data-requires-reference="${method.requires_reference}">${method.name}</option>`);
+    });
+}
+
+function populatePaymentMethodsGrid() {
+    const grid = $('#paymentMethodsGrid');
+    grid.empty();
+    
+    paymentMethods.forEach(method => {
+        const methodCard = `
+            <div class="col-md-6 col-lg-4">
+                <div class="card payment-method-card h-100" data-method-id="${method.id}" style="cursor: pointer; border-color: ${method.color};">
+                    <div class="card-body text-center p-3">
+                        <i class="${method.icon}" style="font-size: 2rem; color: ${method.color};"></i>
+                        <h6 class="mt-2 mb-1">${method.name}</h6>
+                        <small class="text-muted">${method.type.replace('_', ' ').toUpperCase()}</small>
+                        ${method.processing_fee_percentage > 0 ? `<div class="badge bg-warning mt-1">${method.processing_fee_percentage}% fee</div>` : ''}
+                    </div>
+                </div>
+            </div>
+        `;
+        grid.append(methodCard);
+    });
+}
+
+function initializePaymentSystem() {
+    // Payment method selection change
+    $('#payment_method').change(function() {
+        const selectedOption = $(this).find('option:selected');
+        const requiresReference = selectedOption.data('requires-reference');
+        
+        if (requiresReference) {
+            $('#referenceSection').show();
+        } else {
+            $('#referenceSection').hide();
+        }
+    });
+
+    // Quick payment buttons
+    $('.quick-pay-btn').click(function() {
+        const methodType = $(this).data('method');
+        const method = paymentMethods.find(m => m.type === methodType);
+        if (method) {
+            $('#payment_method').val(method.id).trigger('change');
+            $('#paid_amount').val($('#total').text()).trigger('input');
+        }
+    });
+
+    // Split payment button
+    $('#splitPaymentBtn').click(function() {
+        splitPayments = [];
+        updateModalSummary();
+        $('#splitPaymentModal').modal('show');
+    });
+
+    // Payment method card selection in modal
+    $(document).on('click', '.payment-method-card', function() {
+        const methodId = $(this).data('method-id');
+        selectedPaymentMethod = paymentMethods.find(m => m.id == methodId);
+        
+        // Highlight selected method
+        $('.payment-method-card').removeClass('border-primary');
+        $(this).addClass('border-primary');
+        
+        // Show payment form
+        $('#selectedMethodIcon').html(`<i class="${selectedPaymentMethod.icon}" style="color: ${selectedPaymentMethod.color};"></i>`);
+        $('#selectedMethodName').text(selectedPaymentMethod.name);
+        
+        if (selectedPaymentMethod.requires_reference) {
+            $('#splitReferenceSection').show();
+        } else {
+            $('#splitReferenceSection').hide();
+        }
+        
+        // Set suggested amount (remaining balance)
+        const remaining = parseFloat($('#modalRemaining').text());
+        $('#splitAmount').val(remaining > 0 ? remaining.toFixed(2) : '');
+        
+        $('#splitPaymentForm').show();
+    });
+
+    // Add payment button
+    $('#addPaymentBtn').click(function() {
+        const amount = parseFloat($('#splitAmount').val());
+        const reference = $('#splitReference').val();
+        const notes = $('#splitNotes').val();
+        
+        if (!selectedPaymentMethod || !amount || amount <= 0) {
+            alert('Please select a payment method and enter a valid amount');
+            return;
+        }
+        
+        const remaining = parseFloat($('#modalRemaining').text());
+        if (amount > remaining) {
+            alert('Payment amount cannot exceed remaining balance');
+            return;
+        }
+        
+        // Add payment to list
+        splitPayments.push({
+            payment_method_id: selectedPaymentMethod.id,
+            payment_method: selectedPaymentMethod,
+            amount: amount,
+            reference_number: reference,
+            notes: notes
+        });
+        
+        // Reset form
+        $('#splitPaymentForm').hide();
+        $('.payment-method-card').removeClass('border-primary');
+        $('#splitAmount, #splitReference, #splitNotes').val('');
+        selectedPaymentMethod = null;
+        
+        updateModalSummary();
+    });
+
+    // Cancel payment button
+    $('#cancelPaymentBtn').click(function() {
+        $('#splitPaymentForm').hide();
+        $('.payment-method-card').removeClass('border-primary');
+        selectedPaymentMethod = null;
+    });
+
+    // Complete split payment
+    $('#completeSplitPayment').click(function() {
+        if (splitPayments.length === 0) {
+            alert('Please add at least one payment');
+            return;
+        }
+        
+        const remaining = parseFloat($('#modalRemaining').text());
+        if (remaining > 0) {
+            if (!confirm(`There is still $${remaining.toFixed(2)} remaining. Do you want to continue?`)) {
+                return;
+            }
+        }
+        
+        // Apply split payments to main form
+        applySplitPayments();
+        $('#splitPaymentModal').modal('hide');
+    });
+}
+
+function updateModalSummary() {
+    const total = parseFloat($('#total').text());
+    const totalPaid = splitPayments.reduce((sum, payment) => sum + payment.amount, 0);
+    const remaining = total - totalPaid;
+    
+    $('#modalTotal').text(total.toFixed(2));
+    $('#modalTotalPaid').text(totalPaid.toFixed(2));
+    $('#modalRemaining').text(remaining.toFixed(2));
+    
+    // Update payment list
+    const paymentList = $('#modalPaymentList');
+    if (splitPayments.length === 0) {
+        paymentList.html('<p class="text-muted text-center">No payments added yet</p>');
+    } else {
+        let listHtml = '';
+        splitPayments.forEach((payment, index) => {
+            listHtml += `
+                <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-light rounded">
+                    <div>
+                        <i class="${payment.payment_method.icon}" style="color: ${payment.payment_method.color};"></i>
+                        <span class="ms-1">${payment.payment_method.name}</span>
+                        ${payment.reference_number ? `<br><small class="text-muted">Ref: ${payment.reference_number}</small>` : ''}
+                    </div>
+                    <div class="text-end">
+                        <strong>$${payment.amount.toFixed(2)}</strong>
+                        <button type="button" class="btn btn-sm btn-outline-danger ms-2" onclick="removeSplitPayment(${index})">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+        paymentList.html(listHtml);
+    }
+    
+    // Enable/disable complete button
+    $('#completeSplitPayment').prop('disabled', splitPayments.length === 0);
+}
+
+function removeSplitPayment(index) {
+    splitPayments.splice(index, 1);
+    updateModalSummary();
+}
+
+function applySplitPayments() {
+    // Update the main payment summary
+    $('#singlePaymentForm').hide();
+    $('#splitPaymentSummary').show();
+    
+    let breakdownHtml = '';
+    let totalPaid = 0;
+    
+    splitPayments.forEach(payment => {
+        totalPaid += payment.amount;
+        breakdownHtml += `
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <div>
+                    <i class="${payment.payment_method.icon}" style="color: ${payment.payment_method.color};"></i>
+                    <span class="ms-1">${payment.payment_method.name}</span>
+                </div>
+                <span>$${payment.amount.toFixed(2)}</span>
+            </div>
+        `;
+    });
+    
+    $('#paymentBreakdown').html(breakdownHtml);
+    $('#totalPaid').text(totalPaid.toFixed(2));
+    
+    const total = parseFloat($('#total').text());
+    const remaining = total - totalPaid;
+    $('#remainingBalance').text(remaining.toFixed(2));
+    
+    // Update the paid amount for the sale processing
+    $('#paid_amount').val(totalPaid);
+}
+
+// Update the processSale function to handle split payments
+function processSaleWithPayments() {
+    const total = parseFloat($('#total').text());
+    
+    if (Object.keys(cart).length === 0) {
+        alert('Cart is empty');
+        return;
+    }
+    
+    let payments = [];
+    
+    if (splitPayments.length > 0) {
+        // Use split payments
+        payments = splitPayments;
+    } else {
+        // Use single payment
+        const paymentMethodId = $('#payment_method').val();
+        const paidAmount = parseFloat($('#paid_amount').val()) || 0;
+        const referenceNumber = $('#reference_number').val();
+        
+        if (!paymentMethodId) {
+            alert('Please select a payment method');
+            return;
+        }
+        
+        if (paidAmount <= 0) {
+            alert('Please enter a valid payment amount');
+            return;
+        }
+        
+        payments = [{
+            payment_method_id: paymentMethodId,
+            amount: paidAmount,
+            reference_number: referenceNumber,
+            notes: $('#notes').val()
+        }];
+    }
+    
+    // First create the sale
+    const saleData = {
+        customer_id: $('#customer_id').val() || null,
+        items: Object.values(cart),
+        discount_amount: parseFloat($('#discount_amount').val()) || 0,
+        tax_amount: parseFloat($('#tax_amount').val()) || 0,
+        notes: $('#notes').val()
+    };
+    
+    $.post('/pos/process-sale', saleData, function(response) {
+        if (response.success) {
+            // Now process the payments
+            const paymentData = {
+                sale_id: response.sale.id,
+                payments: payments
+            };
+            
+            $.post('/api/payments/process', paymentData, function(paymentResponse) {
+                if (paymentResponse.success) {
+                    alert('Sale completed successfully!');
+                    
+                    // Print receipt if needed
+                    if (confirm('Would you like to print the receipt?')) {
+                        printReceipt(response.sale, paymentResponse.transactions);
+                    }
+                    
+                    // Clear cart and reset form
+                    clearCart();
+                    resetPaymentForm();
+                } else {
+                    alert('Sale created but payment failed: ' + paymentResponse.message);
+                }
+            }).fail(function() {
+                alert('Payment processing failed');
+            });
+        } else {
+            alert('Sale processing failed: ' + response.message);
+        }
+    }).fail(function() {
+        alert('Sale processing failed');
+    });
+}
+
+function resetPaymentForm() {
+    splitPayments = [];
+    $('#singlePaymentForm').show();
+    $('#splitPaymentSummary').hide();
+    $('#payment_method').val('');
+    $('#paid_amount').val('');
+    $('#reference_number').val('');
+    $('#referenceSection').hide();
+    $('#changeSection').hide();
+}
+
+// Replace the original processSale function call
+$('#processSale').off('click').on('click', function() {
+    processSaleWithPayments();
+});
 </script>
 @endpush

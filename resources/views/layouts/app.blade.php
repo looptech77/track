@@ -12,9 +12,41 @@
     {{-- @vite(['resources/sass/app.scss', 'resources/js/app.js']) --}}
     
     <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #212529;
+            --card-bg: #ffffff;
+            --border-color: #dee2e6;
+            --sidebar-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --navbar-bg: #0d6efd;
+            --table-bg: #ffffff;
+            --table-hover: #f8f9fa;
+            --input-bg: #ffffff;
+            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #1a1a1a;
+            --text-color: #e9ecef;
+            --card-bg: #2d2d2d;
+            --border-color: #495057;
+            --sidebar-bg: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            --navbar-bg: #1a1a1a;
+            --table-bg: #2d2d2d;
+            --table-hover: #3d3d3d;
+            --input-bg: #2d2d2d;
+            --shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
         .sidebar {
             min-height: 100vh;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: var(--sidebar-bg);
         }
         .sidebar .nav-link {
             color: rgba(255,255,255,0.8);
@@ -27,24 +59,101 @@
             background: rgba(255,255,255,0.1);
             transform: translateX(5px);
         }
+        
         .card {
             border: none;
             border-radius: 12px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            box-shadow: var(--shadow);
+            background-color: var(--card-bg);
+            color: var(--text-color);
         }
+        
+        .table {
+            background-color: var(--table-bg);
+            color: var(--text-color);
+        }
+        
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: var(--text-color);
+            background-color: var(--table-bg);
+        }
+        
+        .table td {
+            background-color: var(--table-bg);
+            color: var(--text-color);
+        }
+        
+        .table-hover tbody tr:hover {
+            background-color: var(--table-hover);
+        }
+        
+        .form-control, .form-select {
+            background-color: var(--input-bg);
+            border-color: var(--border-color);
+            color: var(--text-color);
+        }
+        
+        .form-control:focus, .form-select:focus {
+            background-color: var(--input-bg);
+            border-color: #0d6efd;
+            color: var(--text-color);
+        }
+        
+        .dropdown-menu {
+            background-color: var(--card-bg);
+            border-color: var(--border-color);
+        }
+        
+        .dropdown-item {
+            color: var(--text-color);
+        }
+        
+        .dropdown-item:hover {
+            background-color: var(--table-hover);
+            color: var(--text-color);
+        }
+        
+        .navbar-dark {
+            background-color: var(--navbar-bg) !important;
+        }
+        
         .btn {
             border-radius: 8px;
         }
         .navbar-brand {
             font-size: 1.5rem;
         }
-        .table th {
-            border-top: none;
-            font-weight: 600;
-            color: #495057;
-        }
         .badge {
             font-size: 0.75rem;
+        }
+        
+        /* Theme toggle button animation */
+        #themeToggle {
+            transition: all 0.3s ease;
+        }
+        
+        #themeToggle:hover {
+            transform: scale(1.1);
+        }
+        
+        #themeIcon {
+            transition: transform 0.3s ease;
+        }
+        
+        /* Modal dark theme support */
+        .modal-content {
+            background-color: var(--card-bg);
+            color: var(--text-color);
+        }
+        
+        .modal-header {
+            border-bottom-color: var(--border-color);
+        }
+        
+        .modal-footer {
+            border-top-color: var(--border-color);
         }
     </style>
 </head>
@@ -143,6 +252,13 @@
                     </ul>
 
                     <ul class="navbar-nav ms-auto">
+                        <!-- Theme Toggle -->
+                        <li class="nav-item me-3">
+                            <button class="btn btn-outline-light btn-sm" id="themeToggle" title="Toggle Theme">
+                                <i class="bi bi-moon-fill" id="themeIcon"></i>
+                            </button>
+                        </li>
+                        
                         <!-- Store Selector -->
                         <li class="nav-item dropdown me-3">
                             <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" id="storeSelector">
@@ -308,6 +424,42 @@
                 alert.alert('close');
             }, 3000);
         }
+
+        // Theme Toggle Functionality
+        function initThemeToggle() {
+            const themeToggle = document.getElementById('themeToggle');
+            const themeIcon = document.getElementById('themeIcon');
+            const body = document.body;
+
+            // Load saved theme or default to light
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            setTheme(savedTheme);
+
+            // Theme toggle click handler
+            themeToggle.addEventListener('click', function() {
+                const currentTheme = body.getAttribute('data-theme') || 'light';
+                const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+                setTheme(newTheme);
+                localStorage.setItem('theme', newTheme);
+            });
+
+            function setTheme(theme) {
+                if (theme === 'dark') {
+                    body.setAttribute('data-theme', 'dark');
+                    themeIcon.className = 'bi bi-sun-fill';
+                    themeToggle.title = 'Switch to Light Mode';
+                } else {
+                    body.removeAttribute('data-theme');
+                    themeIcon.className = 'bi bi-moon-fill';
+                    themeToggle.title = 'Switch to Dark Mode';
+                }
+            }
+        }
+
+        // Initialize theme toggle when page loads
+        $(document).ready(function() {
+            initThemeToggle();
+        });
     </script>
     @endauth
     

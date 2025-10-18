@@ -3,6 +3,10 @@
 @section('title', 'Dashboard')
 @section('breadcrumb', 'Dashboard')
 
+@push('styles')
+<link href="{{ asset('css/realtime-dashboard.css') }}" rel="stylesheet">
+@endpush
+
 @section('content')
 <!-- Page Header -->
 <div class="dashboard-header mb-4">
@@ -11,9 +15,20 @@
             <h1 class="dashboard-title">Dashboard</h1>
             <p class="dashboard-subtitle">Welcome back, {{ Auth::user()->name }}! Here's what's happening today.</p>
         </div>
-        <div class="dashboard-date">
-            <i class="bi bi-calendar3"></i>
-            <span>{{ now()->format('F j, Y') }}</span>
+        <div class="dashboard-controls d-flex align-items-center gap-3">
+            <div class="dashboard-date">
+                <i class="bi bi-calendar3"></i>
+                <span>{{ now()->format('F j, Y') }}</span>
+            </div>
+            <div class="real-time-status">
+                <span class="badge bg-success" id="realTimeStatus">
+                    <i class="bi bi-circle-fill me-1" style="font-size: 0.6em;"></i>
+                    Live
+                </span>
+            </div>
+            <button class="btn btn-outline-primary btn-sm" onclick="toggleRealTime()" id="realTimeToggle">
+                <i class="bi bi-pause-fill"></i> Pause Updates
+            </button>
         </div>
     </div>
 </div>
@@ -274,11 +289,308 @@
             </div>
         </div>
     </div>
+
+    <!-- Live Sales Feed -->
+    <div class="row g-4 mt-4">
+        <div class="col-12">
+            <div class="dashboard-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title">
+                        <i class="bi bi-broadcast me-2"></i>Live Sales Feed
+                        <span class="badge bg-primary ms-2" id="liveSalesCount">0</span>
+                    </h5>
+                    <div class="d-flex gap-2">
+                        <small class="text-muted" id="lastUpdate">Last updated: Never</small>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="refreshLiveSales()">
+                            <i class="bi bi-arrow-clockwise"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="liveSalesFeed" class="live-sales-feed">
+                        <div class="text-center text-muted py-4">
+                            <i class="bi bi-broadcast fs-1"></i>
+                            <p class="mt-2">Waiting for live sales data...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Real-time Notifications -->
+    <div id="realtimeNotifications" class="position-fixed top-0 end-0 p-3" style="z-index: 1050;">
+        <!-- Notifications will be inserted here -->
+    </div>
 </div>
 @endsection
 
 @push('scripts')
 <script>
+// Real-time Dashboard Functionality
+let realTimeEnabled = true;
+let realTimeInterval;
+let liveSalesInterval;
+let lastSaleTimestamp = null;
+
+// Initialize real-time dashboard
+document.addEventListener('DOMContentLoaded', function() {
+    initializeRealTime();
+    startRealTimeUpdates();
+});
+
+function initializeRealTime() {
+    // Start real-time updates
+    startRealTimeUpdates();
+    
+    // Update status
+    updateRealTimeStatus();
+}
+
+function startRealTimeUpdates() {
+    if (!realTimeEnabled) return;
+    
+    // Update dashboard data every 30 seconds
+    realTimeInterval = setInterval(updateDashboardData, 30000);
+    
+    // Update live sales every 10 seconds
+    liveSalesInterval = setInterval(updateLiveSales, 10000);
+    
+    // Initial load
+    updateDashboardData();
+    updateLiveSales();
+}
+
+function stopRealTimeUpdates() {
+    if (realTimeInterval) {
+        clearInterval(realTimeInterval);
+        realTimeInterval = null;
+    }
+    if (liveSalesInterval) {
+        clearInterval(liveSalesInterval);
+        liveSalesInterval = null;
+    }
+}
+
+function toggleRealTime() {
+    realTimeEnabled = !realTimeEnabled;
+    
+    if (realTimeEnabled) {
+        startRealTimeUpdates();
+        showNotification('Real-time updates enabled', 'success');
+    } else {
+        stopRealTimeUpdates();
+        showNotification('Real-time updates paused', 'warning');
+    }
+    
+    updateRealTimeStatus();
+}
+
+function updateRealTimeStatus() {
+    const statusBadge = document.getElementById('realTimeStatus');
+    const toggleButton = document.getElementById('realTimeToggle');
+    
+    if (realTimeEnabled) {
+        statusBadge.className = 'badge bg-success';
+        statusBadge.innerHTML = '<i class="bi bi-circle-fill me-1" style="font-size: 0.6em;"></i>Live';
+        toggleButton.innerHTML = '<i class="bi bi-pause-fill"></i> Pause Updates';
+        toggleButton.className = 'btn btn-outline-warning btn-sm';
+    } else {
+        statusBadge.className = 'badge bg-secondary';
+        statusBadge.innerHTML = '<i class="bi bi-pause-fill me-1" style="font-size: 0.6em;"></i>Paused';
+        toggleButton.innerHTML = '<i class="bi bi-play-fill"></i> Resume Updates';
+        toggleButton.className = 'btn btn-outline-success btn-sm';
+    }
+}
+
+function updateDashboardData() {
+    if (!realTimeEnabled) return;
+    
+    fetch('{{ route("api.dashboard.realtime") }}')
+        .then(response => response.json())
+        .then(data => {
+            updateMetricCards(data.stats);
+            updateSalesChart(data.sales_chart);
+            showNotifications(data.notifications);
+            
+            // Update last update time
+            document.getElementById('lastUpdate').textContent = 
+                'Last updated: ' + new Date().toLocaleTimeString();
+        })
+        .catch(error => {
+            console.error('Error updating dashboard:', error);
+            showNotification('Failed to update dashboard data', 'danger');
+        });
+}
+
+function updateLiveSales() {
+    if (!realTimeEnabled) return;
+    
+    fetch('{{ route("api.dashboard.live-sales") }}')
+        .then(response => response.json())
+        .then(data => {
+            updateLiveSalesFeed(data.sales);
+            document.getElementById('liveSalesCount').textContent = data.count;
+            
+            // Check for new sales
+            if (data.sales.length > 0) {
+                const latestSale = data.sales[0];
+                if (lastSaleTimestamp && new Date(latestSale.timestamp) > new Date(lastSaleTimestamp)) {
+                    showNewSaleNotification(latestSale);
+                }
+                lastSaleTimestamp = latestSale.timestamp;
+            }
+        })
+        .catch(error => {
+            console.error('Error updating live sales:', error);
+        });
+}
+
+function updateMetricCards(stats) {
+    // Update revenue card
+    const revenueValue = document.querySelector('.metric-card-primary .metric-value');
+    if (revenueValue) {
+        revenueValue.textContent = '$' + Number(stats.total_sales).toLocaleString('en-US', {minimumFractionDigits: 2});
+    }
+    
+    // Update orders card
+    const ordersValue = document.querySelector('.metric-card-success .metric-value');
+    if (ordersValue) {
+        ordersValue.textContent = Number(stats.total_orders).toLocaleString();
+    }
+    
+    // Update customers card
+    const customersValue = document.querySelector('.metric-card-info .metric-value');
+    if (customersValue) {
+        customersValue.textContent = Number(stats.total_customers).toLocaleString();
+    }
+    
+    // Update products card
+    const productsValue = document.querySelector('.metric-card-warning .metric-value');
+    if (productsValue) {
+        productsValue.textContent = Number(stats.total_products).toLocaleString();
+    }
+    
+    // Update percentage changes
+    updateMetricChanges(stats);
+}
+
+function updateMetricChanges(stats) {
+    const salesChange = document.querySelector('.metric-card-primary .metric-change');
+    const ordersChange = document.querySelector('.metric-card-success .metric-change');
+    
+    if (salesChange) {
+        const change = stats.sales_change;
+        salesChange.className = `metric-change ${change >= 0 ? 'positive' : 'negative'}`;
+        salesChange.innerHTML = `<i class="bi bi-arrow-${change >= 0 ? 'up' : 'down'}"></i> ${Math.abs(change)}%`;
+    }
+    
+    if (ordersChange) {
+        const change = stats.orders_change;
+        ordersChange.className = `metric-change ${change >= 0 ? 'positive' : 'negative'}`;
+        ordersChange.innerHTML = `<i class="bi bi-arrow-${change >= 0 ? 'up' : 'down'}"></i> ${Math.abs(change)}%`;
+    }
+}
+
+function updateSalesChart(chartData) {
+    if (typeof salesChart !== 'undefined' && salesChart) {
+        salesChart.data.labels = chartData.labels;
+        salesChart.data.datasets[0].data = chartData.sales;
+        salesChart.update('none'); // No animation for real-time updates
+    }
+}
+
+function updateLiveSalesFeed(sales) {
+    const feedContainer = document.getElementById('liveSalesFeed');
+    
+    if (sales.length === 0) {
+        feedContainer.innerHTML = `
+            <div class="text-center text-muted py-4">
+                <i class="bi bi-broadcast fs-1"></i>
+                <p class="mt-2">No recent sales in the last 5 minutes</p>
+            </div>
+        `;
+        return;
+    }
+    
+    const salesHtml = sales.map(sale => `
+        <div class="live-sale-item" data-sale-id="${sale.id}">
+            <div class="sale-indicator">
+                <i class="bi bi-circle-fill text-success"></i>
+            </div>
+            <div class="sale-details">
+                <div class="sale-header">
+                    <span class="sale-customer">${sale.customer_name}</span>
+                    <span class="sale-amount">$${Number(sale.total_amount).toLocaleString('en-US', {minimumFractionDigits: 2})}</span>
+                </div>
+                <div class="sale-meta">
+                    <span class="sale-items">${sale.items_count} items</span>
+                    <span class="sale-cashier">by ${sale.cashier}</span>
+                    <span class="sale-time">${sale.created_at}</span>
+                </div>
+            </div>
+        </div>
+    `).join('');
+    
+    feedContainer.innerHTML = salesHtml;
+}
+
+function refreshLiveSales() {
+    updateLiveSales();
+    showNotification('Live sales refreshed', 'info');
+}
+
+function showNewSaleNotification(sale) {
+    const notification = {
+        type: 'success',
+        title: 'New Sale!',
+        message: `${sale.customer_name} - $${Number(sale.total_amount).toLocaleString('en-US', {minimumFractionDigits: 2})}`,
+        autoHide: true
+    };
+    
+    showNotification(notification.message, notification.type, notification.title);
+}
+
+function showNotifications(notifications) {
+    // This would show system notifications from the API
+    notifications.forEach(notification => {
+        if (Math.random() > 0.8) { // Only show occasionally to avoid spam
+            showNotification(notification.message, notification.type, notification.title);
+        }
+    });
+}
+
+function showNotification(message, type = 'info', title = null) {
+    const notificationContainer = document.getElementById('realtimeNotifications');
+    const notificationId = 'notification-' + Date.now();
+    
+    const notificationHtml = `
+        <div class="toast align-items-center text-white bg-${type} border-0" role="alert" id="${notificationId}">
+            <div class="d-flex">
+                <div class="toast-body">
+                    ${title ? `<strong>${title}</strong><br>` : ''}
+                    ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    `;
+    
+    notificationContainer.insertAdjacentHTML('beforeend', notificationHtml);
+    
+    const toastElement = document.getElementById(notificationId);
+    const toast = new bootstrap.Toast(toastElement, {
+        autohide: true,
+        delay: 5000
+    });
+    
+    toast.show();
+    
+    // Remove element after it's hidden
+    toastElement.addEventListener('hidden.bs.toast', function() {
+        toastElement.remove();
+    });
+}
 
 // Modern Metric Chart Functions
 function createMetricChart(canvasId, type, color) {

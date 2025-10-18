@@ -6,6 +6,21 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ config('app.name', 'trackPOS') }} - @yield('title', 'Dashboard')</title>
     
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#007bff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="TrackPOS">
+    <meta name="description" content="Comprehensive Point of Sale system with inventory management, sales tracking, and customer loyalty programs">
+    
+    <!-- PWA Icons -->
+    <link rel="icon" type="image/svg+xml" href="/images/icon.svg">
+    <link rel="apple-touch-icon" href="/images/icon-192x192.png">
+    <link rel="mask-icon" href="/images/icon.svg" color="#007bff">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+    
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1130,6 +1145,12 @@
                     </div>
                     @if(auth()->user()->isAdmin() || auth()->user()->isManager())
                     <div class="nav-item">
+                        <a href="{{ route('inventory.automation.index') }}" class="nav-link {{ request()->routeIs('inventory.automation.*') ? 'active' : '' }}">
+                            <div class="nav-icon"><i class="bi bi-robot"></i></div>
+                            <div class="nav-text">Automation</div>
+                        </a>
+                    </div>
+                    <div class="nav-item">
                         <a href="{{ route('stock.transfers.index') }}" class="nav-link {{ request()->routeIs('stock.transfers.*') ? 'active' : '' }}">
                             <div class="nav-icon"><i class="bi bi-arrow-left-right"></i></div>
                             <div class="nav-text">Stock Transfers</div>
@@ -1162,6 +1183,18 @@
                         <a href="{{ route('sales.index') }}" class="nav-link {{ request()->routeIs('sales.*') ? 'active' : '' }}">
                             <div class="nav-icon"><i class="bi bi-receipt"></i></div>
                             <div class="nav-text">Sales History</div>
+                        </a>
+                    </div>
+                    <div class="nav-item">
+                        <a href="{{ route('loyalty.index') }}" class="nav-link {{ request()->routeIs('loyalty.*') ? 'active' : '' }}">
+                            <div class="nav-icon"><i class="bi bi-star-fill"></i></div>
+                            <div class="nav-text">Loyalty Program</div>
+                        </a>
+                    </div>
+                    <div class="nav-item">
+                        <a href="{{ route('payments.index') }}" class="nav-link {{ request()->routeIs('payments.*') ? 'active' : '' }}">
+                            <div class="nav-icon"><i class="bi bi-credit-card"></i></div>
+                            <div class="nav-text">Payments</div>
                         </a>
                     </div>
                 </div>
@@ -1523,6 +1556,200 @@
         }
     </script>
     @endauth
+    
+    <!-- PWA Installation and Offline Support -->
+    <script src="/js/pos-offline.js"></script>
+    <script>
+        // PWA Installation
+        let deferredPrompt;
+        let installButton = null;
+        
+        // Create install button
+        function createInstallButton() {
+            if (installButton) return;
+            
+            installButton = document.createElement('button');
+            installButton.className = 'btn btn-primary btn-sm position-fixed';
+            installButton.style.cssText = 'bottom: 20px; right: 20px; z-index: 9999; border-radius: 25px;';
+            installButton.innerHTML = '<i class="bi bi-download"></i> Install App';
+            installButton.onclick = installPWA;
+            document.body.appendChild(installButton);
+        }
+        
+        // Install PWA
+        async function installPWA() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                console.log('PWA install outcome:', outcome);
+                deferredPrompt = null;
+                if (installButton) {
+                    installButton.remove();
+                    installButton = null;
+                }
+            }
+        }
+        
+        // Listen for install prompt
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            createInstallButton();
+        });
+        
+        // Handle app installed
+        window.addEventListener('appinstalled', () => {
+            console.log('PWA was installed');
+            if (installButton) {
+                installButton.remove();
+                installButton = null;
+            }
+            
+            // Show success notification
+            const notification = document.createElement('div');
+            notification.className = 'alert alert-success position-fixed';
+            notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999;';
+            notification.innerHTML = '<i class="bi bi-check-circle"></i> TrackPOS installed successfully!';
+            document.body.appendChild(notification);
+            
+            setTimeout(() => notification.remove(), 5000);
+        });
+        
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', async () => {
+                try {
+                    const registration = await navigator.serviceWorker.register('/sw.js');
+                    console.log('SW registered: ', registration);
+                } catch (registrationError) {
+                    console.log('SW registration failed: ', registrationError);
+                }
+            });
+        }
+        
+        // Handle service worker updates
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                window.location.reload();
+            });
+        }
+        
+        // Mobile optimization
+        function optimizeForMobile() {
+            if (window.innerWidth <= 768) {
+                document.body.classList.add('mobile-optimized');
+                
+                // Add mobile-specific styles
+                const mobileStyles = document.createElement('style');
+                mobileStyles.innerHTML = `
+                    .mobile-optimized .sidebar {
+                        transform: translateX(-100%);
+                        transition: transform 0.3s ease;
+                    }
+                    
+                    .mobile-optimized .sidebar.show {
+                        transform: translateX(0);
+                    }
+                    
+                    .mobile-optimized .main-content {
+                        margin-left: 0;
+                        padding: 10px;
+                    }
+                    
+                    .mobile-optimized .card {
+                        margin-bottom: 15px;
+                    }
+                    
+                    .mobile-optimized .btn {
+                        padding: 12px 16px;
+                        font-size: 16px;
+                    }
+                    
+                    .mobile-optimized .table-responsive {
+                        font-size: 14px;
+                    }
+                    
+                    .mobile-optimized .modal-dialog {
+                        margin: 10px;
+                        max-width: calc(100% - 20px);
+                    }
+                `;
+                document.head.appendChild(mobileStyles);
+            }
+        }
+        
+        // Initialize mobile optimization
+        optimizeForMobile();
+        window.addEventListener('resize', optimizeForMobile);
+        
+        // Add touch gestures for mobile
+        if ('ontouchstart' in window) {
+            let startX, startY, endX, endY;
+            
+            document.addEventListener('touchstart', (e) => {
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+            });
+            
+            document.addEventListener('touchend', (e) => {
+                endX = e.changedTouches[0].clientX;
+                endY = e.changedTouches[0].clientY;
+                
+                const diffX = startX - endX;
+                const diffY = startY - endY;
+                
+                // Swipe right to open sidebar
+                if (diffX < -100 && Math.abs(diffY) < 100) {
+                    const sidebar = document.querySelector('.sidebar');
+                    if (sidebar) {
+                        sidebar.classList.add('show');
+                    }
+                }
+                
+                // Swipe left to close sidebar
+                if (diffX > 100 && Math.abs(diffY) < 100) {
+                    const sidebar = document.querySelector('.sidebar');
+                    if (sidebar) {
+                        sidebar.classList.remove('show');
+                    }
+                }
+            });
+        }
+        
+        // Offline notification system
+        function showOfflineCapabilities() {
+            if (!navigator.onLine) {
+                const notification = document.createElement('div');
+                notification.className = 'alert alert-info position-fixed';
+                notification.style.cssText = 'top: 70px; right: 20px; z-index: 9999; max-width: 300px;';
+                notification.innerHTML = `
+                    <i class="bi bi-info-circle"></i>
+                    <strong>Offline Mode</strong><br>
+                    You can continue using TrackPOS offline. Data will sync when connection is restored.
+                    <button type="button" class="btn-close" onclick="this.parentElement.remove()"></button>
+                `;
+                document.body.appendChild(notification);
+            }
+        }
+        
+        // Show offline capabilities on page load if offline
+        window.addEventListener('load', showOfflineCapabilities);
+        
+        // Handle online/offline events
+        window.addEventListener('online', () => {
+            const notification = document.createElement('div');
+            notification.className = 'alert alert-success position-fixed';
+            notification.style.cssText = 'top: 70px; right: 20px; z-index: 9999;';
+            notification.innerHTML = '<i class="bi bi-wifi"></i> Connection restored! Syncing data...';
+            document.body.appendChild(notification);
+            
+            setTimeout(() => notification.remove(), 3000);
+        });
+        
+        window.addEventListener('offline', () => {
+            showOfflineCapabilities();
+        });
+    </script>
     
     @stack('scripts')
 </body>
